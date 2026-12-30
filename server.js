@@ -1,5 +1,5 @@
 const { Telegraf } = require('telegraf');
-const bot = new Telegraf(process.env.9044359386:AAE1XwbQmmWmBLa8M2QsRaWBZIix1LdtTFI);
+const bot = new Telegraf(process.env.BOT_TOKEN);
 bot.launch();
 console.log('Bot iniciado');
 
