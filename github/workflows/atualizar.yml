@@ -1,0 +1,30 @@
+name: Atualizar Radar
+
+on:
+  schedule:
+    # Executa todo dia à meia-noite (UTC)
+    - cron: '0 0 * * *'
+  workflow_dispatch: # Permite rodar manualmente
+
+permissions:
+  contents: write
+
+jobs:
+  atualizar-dados:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Executar script de atualização
+        run: |
+          # Substitua pelo comando ou script que atualiza seu arquivo
+          # Exemplo: node scripts/buscar-trends.js > index.html
+          echo "Atualizado em $(date)" > index.html
+
+      - name: Commit e Push das alterações
+        run: |
+          git config --global user.name "GitHub Action"
+          git config --global user.email "action@github.com"
+          git add index.html
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Atualização automática do radar" && git push)
