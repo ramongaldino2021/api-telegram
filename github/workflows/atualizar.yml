@@ -15,13 +15,13 @@ jobs:
     steps:
       - name: Checkout do repositório
         uses: actions/checkout@v4
-
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with: 
+         node-version: '20'
+         
       - name: Executar script de atualização
-        run: |
-          # Substitua pelo comando ou script que atualiza seu arquivo
-          # Exemplo: node scripts/buscar-trends.js > index.html
-          echo "Atualizado em $(date)" > index.html
-
+        run: node atualizar.js
       - name: Commit e Push das alterações
         run: |
           git config --global user.name "GitHub Action"
