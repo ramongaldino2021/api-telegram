@@ -438,7 +438,7 @@
   <script>
 async function atualizarRadar() {
   try {
-    const resposta = await fetch('SUA_URL_DO_RENDER_AQUI');
+    const resposta = await fetch('https://api-telegram-vx8c.onrender.com');
     const dados = await resposta.json();
     const container = document.getElementById('container-radar'); // Ajuste o ID conforme seu HTML
     if (container) {
