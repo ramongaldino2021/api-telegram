@@ -435,6 +435,23 @@
       document.body.removeChild(link);
     }
   </script>
+  <script>
+async function atualizarRadar() {
+  try {
+    const resposta = await fetch('SUA_URL_DO_RENDER_AQUI');
+    const dados = await resposta.json();
+    const container = document.getElementById('container-radar'); // Ajuste o ID conforme seu HTML
+    if (container) {
+      container.innerHTML = `<pre>${JSON.stringify(dados, null, 2)}</pre>`;
+    }
+  } catch (erro) {
+    console.error('Erro ao buscar dados:', erro);
+  }
+}
+
+setInterval(atualizarRadar, 300000);
+atualizarRadar();
+</script>
 </body>
 </html>
 ```
