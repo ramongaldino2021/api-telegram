@@ -1,6 +1,6 @@
-import { Telegraf } from 'telegraf';
-import express from 'express';
-import 'dotenv/config';
+const { Telegraf } = require('telegraf');
+const express = require('express');
+require('dotenv/config');
 
 const app = express();
 app.use(express.json());
@@ -41,4 +41,3 @@ bot.launch().then(() => console.log('Bot do Telegram rodando...'));
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`Servidor de integração rodando na porta ${PORT}`));
-
