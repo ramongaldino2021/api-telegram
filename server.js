@@ -1,12 +1,26 @@
-```javascript
 const { Telegraf } = require('telegraf');
 const express = require('express');
 
+const bot = new Telegraf(process.env.TELEGRAM_BOT_TOKEN);
 const app = express();
-const bot = new Telegraf(process.env.BOT_TOKEN);
 
-bot.launch();
-console.log('Bot iniciado');
+app.use(express.json());
 
-const port = process.env.PORT || 3000;
-app.listen(port,()=>{console.log(`Servidor rodando na porta${port}`);`.```
+app.post('/webhook-shopee', async (req, res) => {
+  const shopeeData = req.body;
+  
+  try {
+    const mensagem = `Atualização da Shopee: ${JSON.stringify(shopeeData)}`;
+    await bot.telegram.sendMessage(process.env.TELEGRAM_CHAT_ID, mensagem);
+    res.status(200).send('Webhook recebido com sucesso');
+  } catch (error) {
+    console.error('Erro ao processar webhook:', error);
+    res.status(500).send('Erro ao enviar mensagem');
+  }
+});
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log(`Servidor rodando na porta ${PORT}`);
+  bot.launch();
+});
