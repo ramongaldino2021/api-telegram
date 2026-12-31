@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ShopeeTrends Radar - Painel de Tendências 2026</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    tailwind.config = {
+      theme: { extend: { colors: { shopee: '#EE4D2D', shopeeDark: '#D73B1B' } } }
+    }
+  </script>
+</head>
+<body class="bg-gray-100 text-gray-800 font-sans pb-12">
+
+  <!-- Header -->
+  <header class="bg-shopee text-white shadow-lg sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex flex-wrap justify-between items-center gap-4">
+      <div class="flex items-center gap-3">
+        <div class="bg-white p-2 rounded-xl text-shopee text-2xl font-black">⚡</div>
+        <div>
+          <h1 class="text-2xl font-black tracking-wider">ShopeeTrends Radar</h1>
+          <p class="text-xs text-orange-100 opacity-90">Radar de Oportunidades e Produtos Mais Vendidos</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3 bg-shopeeDark px-4 py-2 rounded-lg text-sm font-semibold">
+        <span>Status da API:</span>
+        <span class="flex h-3 w-3 relative">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span>
+        </span>
+        <span class="text-green-300">Conectado (Render)</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto px-4 mt-6 space-y-6">
+    
+    <!-- Controls Bar -->
+    <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-200 flex flex-wrap gap-4 items-center justify-between">
+      <div class="flex flex-wrap items-center gap-3 flex-1">
+        <input type="text" id="searchInput" placeholder="Buscar produto ou palavra-chave..." 
+               class="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-shopee focus:border-transparent outline-none flex-1 min-w-[200px]">
+        
+        <select id="categoryFilter" class="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white outline-none">
+          <option value="all">Todas as Categorias</option>
+          <option value="Eletrônicos">Eletrônicos</option>
+          <option value="Casa e Cozinha">Casa e Cozinha</option>
+          <option value="Beleza e Cuidados">Beleza e Cuidados</option>
+          <option value="Moda e Acessórios">Moda e Acessórios</option>
+          <option value="Pet Shop">Pet Shop</option>
+        </select>
+
+        <select id="periodFilter" class="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white outline-none">
+          <option value="30">Últimos 30 Dias</option>
+          <option value="7">Últimos 7 Dias (Tendência Rápida)</option>
+          <option value="projection">Projeção Sazonal</option>
+        </select>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="ExportarCSV()" class="bg-gray-800 hover:bg-black text-white px-4 py-2 rounded-lg text-sm font-medium transition cursor-pointer">
+          📥 Exportar CSV
+        </button>
+      </div>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-200 flex items-center gap-4">
+        <div class="bg-orange-50 p-3 rounded-xl text-2xl">🔥</div>
+        <div>
+          <p class="text-xs text-gray-500 font-medium">Produtos Monitorados</p>
+          <h3 class="text-xl font-bold text-gray-900">18 em Alta</h3>
+        </div>
+      </div>
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-200 flex items-center gap-4">
+        <div class="bg-green-50 p-3 rounded-xl text-2xl">📈</div>
+        <div>
+          <p class="text-xs text-gray-500 font-medium">Ticket Médio Geral</p>
+          <h3 class="text-xl font-bold text-gray-900">R$ 74,90</h3>
+        </div>
+      </div>
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-200 flex items-center gap-4">
+        <div class="bg-blue-50 p-3 rounded-xl text-2xl">🚀</div>
+        <div>
+          <p class="text-xs text-gray-500 font-medium">Crescimento Médio</p>
+          <h3 class="text-xl font-bold text-gray-900">+145%</h3>
+        </div>
+      </div>
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-200 flex items-center gap-4">
+        <div class="bg-purple-50 p-3 rounded-xl text-2xl">🏷️</div>
+        <div>
+          <p class="text-xs text-gray-500 font-medium">Nicho Mais Forte</p>
+          <h3 class="text-xl font-bold text-gray-900">Eletrônicos</h3>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts Section -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 lg:col-span-2">
+        <h3 class="text-lg font-bold text-gray-800 mb-4">Top Produtos por Crescimento de Demanda</h3>
+        <canvas id="growthChart" height="250"></canvas>
+      </div>
+      <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 flex flex-col justify-between">
+        <h3 class="text-lg font-bold text-gray-800 mb-4">Distribuição por Categoria</h3>
+        <canvas id="categoryChart" height="250"></canvas>
+      </div>
+    </div>
+
+    <!-- Product Grid -->
+    <div>
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-xl font-bold text-gray-800">radar de Oportunidades Shopee</h2>
+        <span id="productCount" class="text-sm font-semibold text-gray-500 bg-gray-200 px-3 py-1 rounded-full">Carregando...</span>
+      </div>
+      <div id="productGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    </div>
+
+  </main>
+
+  <!-- Product Detail Modal -->
+  <div id="productModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden z-50 items-center justify-center p-4">
+    <div class="bg-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
+      <div class="bg-gradient-to-r from-shopee to-shopeeDark p-6 text-white relative">
+        <button onclick="CloseModal()" class="absolute top-4 right-4 bg-white/20 hover:bg-white/30 text-white rounded-full p-2 transition">
+          ✕
+        </button>
+        <span id="modalCategory" class="inline-block bg-white/20 text-xs font-semibold px-2.5 py-1 rounded-full mb-2"></span>
+        <h2 id="modalTitle" class="text-2xl font-black"></h2>
+      </div>
+      <div class="p-6 space-y-6 max-h-[70vh] overflow-y-auto">
+        <div class="grid grid-cols-3 gap-4 text-center">
+          <div class="bg-gray-50 p-3 rounded-2xl border border-gray-100">
+            <span class="block text-xs uppercase font-bold text-gray-400">Preço Médio</span>
+            <span id="modalPrice" class="text-xl font-black text-gray-800"></span>
+          </div>
+          <div class="bg-green-50 p-3 rounded-2xl border border-green-100">
+            <span class="block text-xs uppercase font-bold text-green-600">Crescimento</span>
+            <span id="modalGrowth" class="text-xl font-black text-green-700"></span>
+          </div>
+          <div class="bg-orange-50 p-3 rounded-2xl border border-orange-100">
+            <span class="block text-xs uppercase font-bold text-orange-600">Concorrência</span>
+            <span id="modalCompetition" class="text-sm font-black text-orange-700"></span>
+          </div>
+        </div>
+        <div>
+          <h4 class="font-bold text-gray-800 mb-2">Palavras-chave de SEO (Copie para Anúncios)</h4>
+          <div id="modalTags" class="flex flex-wrap gap-2"></div>
+        </div>
+        <!-- Profit Calculator -->
+        <div class="bg-gray-50 p-5 rounded-2xl border border-gray-200 space-y-3">
+          <h4 class="font-bold text-gray-800 text-sm">🧮 Calculadora de Lucro Shopee (Estimativa)</h4>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs text-gray-500 mb-1">Custo do Produto (Fornecedor)</label>
+              <input type="number" id="calcCost" value="30.00" oninput="CalculateProfit()" class="w-full px-3 py-2 border rounded-lg text-sm outline-none focus:ring-2 focus:ring-shopee">
+            </div>
+            <div>
+              <label class="block text-xs text-gray-500 mb-1">Comissão + Taxa Fixa</label>
+              <select id="calcFeeRate" onchange="CalculateProfit()" class="w-full px-3 py-2 border rounded-lg text-sm outline-none bg-white">
+                <option value="0.14">14% + R$ 4,00</option>
+                <option value="0.20" selected>20% + R$ 4,00</option>
+              </select>
+            </div>
+          </div>
+          <div class="border-t pt-3 flex justify-between items-center">
+            <span class="text-xs text-gray-600">Lucro Estimado por Unidade:</span>
+            <span id="calcProfitResult" class="text-lg font-black text-green-600">R$ 0,00</span>
+          </div>
+        </div>
+      </div>
+      <div class="bg-gray-50 p-4 px-6 border-t flex justify-end gap-3">
+        <button onclick="CloseModal()" class="px-5 py-2.5 rounded-xl border border-gray-300 font-semibold text-sm hover:bg-gray-100 transition">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Data Base 2026
+    const productsData = [
+      { id: 1, name: "Mini Impressora Térmica Bluetooth", price: 89.90, growth: 142, category: "Eletrônicos", rating: 4.8, reviews: 1240, competition: "Média", tags: ["impressora bluetooth", "mini impressora", "adesivos termicos", "estudos", "organização"] },
+      { id: 2, name: "Massageador Elétrico Cervical Recarregável", price: 119.90, growth: 128, category: "Beleza e Cuidados", rating: 4.9, reviews: 890, competition: "Alta", tags: ["massageador pescoço", "alivio dor", "fisioterapia", "massageador portatil"] },
+      { id: 3, name: "Luz Solar Externa com Sensor de Movimento", price: 34.90, growth: 95, category: "Casa e Cozinha", rating: 4.7, reviews: 3100, competition: "Baixa", tags: ["luminaria solar", "refletor led", "jardim", "economia energia"] },
+      { id: 4, name: "Suporte Ergonômico Ajustável para Notebook", price: 45.90, growth: 88, category: "Eletrônicos", rating: 4.9, reviews: 2150, competition: "Média", tags: ["suporte notebook", "home office", "mesa levanta", "ergonomia"] },
+      { id: 5, name: "Caneta Clareadora de Dentes Instantânea", price: 29.90, growth: 165, category: "Beleza e Cuidados", rating: 4.6, reviews: 980, competition: "Alta", tags: ["clareador dental", "sorriso branco", "estetica", "higiene bucal"] },
+      { id: 6, name: "Bolsa Térmica Impermeável de Alta Capacidade", price: 69.90, growth: 112, category: "Moda e Acessórios", rating: 4.8, reviews: 1420, competition: "Média", tags: ["bolsa termica", "lanchanteira", "marmita", "piquenique"] },
+      { id: 7, name: "Umidificador e Difusor de Aromas Efeito Chama", price: 84.90, growth: 135, category: "Casa e Cozinha", rating: 4.9, reviews: 1850, competition: "Alta", tags: ["difusor chamas", "umidificador", "aromatizador", "decoracao casa"] },
+      { id: 8, name: "Capa Protetora de Sofá Impermeável", price: 149.90, growth: 72, category: "Casa e Cozinha", rating: 4.7, reviews: 750, competition: "Baixa", tags: ["capa sofa", "impermeavel", "pet em casa", "renovar sala"] },
+      { id: 9, name: "Fone de Ouvido Sem Fio Cancelamento Ruído", price: 129.90, growth: 150, category: "Eletrônicos", rating: 4.9, reviews: 4200, competition: "Alta", tags: ["fone bluetooth", "cancelamento ruido", "fone gamer", "tws"] },
+      { id: 10, name: "Tapete Higiênico Lavável Super Absorvente", price: 59.90, growth: 105, category: "Pet Shop", rating: 4.8, reviews: 2300, competition: "Média", tags: ["tapete higienico", "cachorro", "pet shop", "sustentavel"] },
+      { id: 11, name: "Depilador Laser Portátil Indolor Intense", price: 199.90, growth: 178, category: "Beleza e Cuidados", rating: 4.8, reviews: 620, competition: "Muito Alta", tags: ["depilador laser", "ipl", "depilacao definitiva", "cuidados pele"] },
+      { id: 12, name: "Luz de Led Ring Light de Mesa com Tripé", price: 39.90, growth: 65, category: "Eletrônicos", rating: 4.7, reviews: 3500, competition: "Baixa", tags: ["ring light", "tiktok", "criador conteudo", "iluminacao"] },
+      { id: 13, name: "Garrafa de Água Motivacional 2 Litros com Adesivos", price: 49.90, growth: 115, category: "Moda e Acessórios", rating: 4.9, reviews: 5100, competition: "Muito Alta", tags: ["garrafa 2L", "motivacional", "hidrataçao", "fitness"] },
+      { id: 14, name: "Escova Removedora de Pelos para Pets Botão Pop-Up", price: 24.90, growth: 90, category: "Pet Shop", rating: 4.8, reviews: 1900, competition: "Baixa", tags: ["escova pet", "removedor pelos", "gato e cachorro", "grooming"] },
+      { id: 15, name: "Modelador de Cachos Sem Calor Cetim", price: 35.90, growth: 130, category: "Beleza e Cuidados", rating: 4.7, reviews: 1680, competition: "Média", tags: ["modelador cachos", "sem calor", "cabelo cetim", "heatless curls"] },
+      { id: 16, name: "Organizador de Maquiagem Acrílico Giratório 360", price: 79.90, growth: 80, category: "Beleza e Cuidados", rating: 4.9, reviews: 1120, competition: "Baica", tags: ["organizador maquiagem", "penteadeira", "organizador acrilico", "makeup"] },
+      { id: 17, name: "Câmera de Segurança Lâmpada Wi-Fi 360", price: 159.90, growth: 160, category: "Eletrônicos", rating: 4.8, reviews: 2900, competition: "Alta", tags: ["camera lampada", "seguranca wifi", "monitoramento", "casa inteligente"] },
+      { id: 18, name: "Moedor de Temperos Elétrico com Luz LED", price: 65.90, growth: 75, category: "Casa e Cozinha", rating: 4.6, reviews: 840, competition: "Baixa", tags: ["moedor eletrico", "utensilios cozinha", "gourmet", "tempero na hora"] }
+    ];
+
+    let growthChartInstance = null;
+    let categoryChartInstance = null;
+    let selectedProductForModal = null;
+
+    // Inicialização
+    document.addEventListener('DOMContentLoaded', () => {
+      RenderProducts(productsData);
+      InitCharts(productsData);
+      SetupEventListeners();
+    });
+
+    function SetupEventListeners() {
+      document.getElementById('searchInput').addEventListener('input', FilterData);
+      document.getElementById('categoryFilter').addEventListener('change', FilterData);
+      document.getElementById('periodFilter').addEventListener('change', FilterData);
+    }
+
+    function FilterData() {
+      const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+      const category = document.getElementById('categoryFilter').value;
+      const period = document.getElementById('periodFilter').value;
+
+      let filtered = productsData.filter(item => {
+        const matchesSearch = item.name.toLowerCase().includes(searchTerm) || 
+                              item.tags.some(t => t.toLowerCase().includes(searchTerm));
+        const matchesCategory = category === 'all' || item.category === category;
+        return matchesSearch && matchesCategory;
+      });
+
+      // Simulação visual de impacto do período
+      if (period === '7') {
+        filtered = filtered.map(item => ({ ...item, growth: Math.round(item.growth * 1.5) }));
+      } else if (period === 'projection') {
+        filtered = filtered.map(item => ({ ...item, growth: Math.round(item.growth * 1.2) }));
+      }
+
+      RenderProducts(filtered);
+      UpdateChartsData(filtered);
+    }
+
+    async function enviarParaTelegram(event, produto) {
+      event.stopPropagation();
+      const url = 'https://api-telegram-vx8c.onrender.com/api/shopee-alert](https://api-telegram-vx8c.onrender.com/api/shopee-alert)`; 
+
+      try {
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            produto: produto.name,
+            preco: Number(produto.price).toFixed(2).replace('.', ','),
+            crescimento: `+${produto.growth}%`,
+            categoria: produto.category
+          })
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          alert(`✅ "${produto.name}" enviado para o Telegram com sucesso!`);
+        } else {
+          alert(`❌ Erro ao enviar: ${data.error || data.erro || 'Verifique o terminal do Node.js'}`);
+        }
+      } catch (err) {
+        alert('❌ Não foi possível conectar à API local. Verifique se o servidor está rodando.');
+      }
+    }
+
+    function RenderProducts(products) {
+      const grid = document.getElementById('productGrid');
+      const countEl = document.getElementById('productCount');
+      grid.innerHTML = '';
+      countEl.innerText = `${products.length} produtos encontrados`;
+
+      products.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition flex flex-col justify-between cursor-pointer';
+        card.onclick = () => OpenModal(item);
+
+        card.innerHTML = `
+          <div class="p-5 space-y-3">
+            <div class="flex justify-between items-start gap-2">
+              <span class="inline-block bg-orange-100 text-shopee text-xs font-bold px-2.5 py-1 rounded-lg">${item.category}</span>
+              <span class="bg-green-100 text-green-800 text-xs font-black px-2 py-0.5 rounded flex items-center gap-1">
+                ▲ +${item.growth}%
+              </span>
+            </div>
+            <h3 class="font-bold text-gray-900 leading-snug line-clamp-2">${item.name}</h3>
+            <div class="flex items-center gap-2 text-sm text-yellow-500 font-bold">
+              <span>★ ${item.rating}</span>
+              <span class="text-xs text-gray-400 font-normal">(${item.reviews}+ avaliações)</span>
+            </div>
+          </div>
+          <div class="bg-gray-50 px-5 py-4 border-t border-gray-100 flex items-center justify-between mt-auto">
+            <div>
+              <span class="block text-xs text-gray-400 font-medium">Preço Médio</span>
+              <span class="text-xl font-black text-gray-900">R$ ${item.price.toFixed(2).replace('.', ',')}</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button
+                onclick="enviarParaTelegram(event, {name:'${item.name}', price:${item.price}, growth:${item.growth}, category:'${item.category}'})"
+                class="bg-[#0088cc] hover:bg-[#0077b3] text-white text-sm font-semibold p-2 rounded-lg transition"
+                title="Enviar para o Telegram">
+                ✈️
+              </button>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    // Gráficos via Chart.js
+    function InitCharts(products) {
+      const ctxGrowth = document.getElementById('growthChart').getContext('2d');
+      const topGrowth = [...products].sort((a, b) => b.growth - a.growth).slice(0, 7);
+
+      growthChartInstance = new Chart(ctxGrowth, {
+        type: 'bar',
+        data: {
+          labels: topGrowth.map(p => p.name.substring(0, 20) + '...'),
+          datasets: [{
+            label: 'Crescimento de Demanda (%)',
+            data: topGrowth.map(p => p.growth),
+            backgroundColor: '#EE4D2D',
+            borderRadius: 8
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: { y: { beginAtZero: true } }
+        }
+      });
+
+      const ctxCat = document.getElementById('categoryChart').getContext('2d');
+      const cats = [...new Set(products.map(p => p.category))];
+      const catCounts = cats.map(c => products.filter(p => p.category === c).length);
+
+      categoryChartInstance = new Chart(ctxCat, {
+        type: 'doughnut',
+        data: {
+          labels: cats,
+          datasets: [{
+            data: catCounts,
+            backgroundColor: ['#EE4D2D', '#3B82F6', '#10B981', '#F59E0B', '#8B5CF6']
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom' } }
+        }
+      });
+    }
+
+    function UpdateChartsData(products) {
+      const topGrowth = [...products].sort((a, b) => b.growth - a.growth).slice(0, 7);
+      growthChartInstance.data.labels = topGrowth.map(p => p.name.substring(0, 20) + '...');
+      growthChartInstance.data.datasets[0].data = topGrowth.map(p => p.growth);
+      growthChartInstance.update();
+
+      const cats = [...new Set(products.map(p => p.category))];
+      const catCounts = cats.map(c => products.filter(p => p.category === c).length);
+      categoryChartInstance.data.labels = cats;
+      categoryChartInstance.data.datasets[0].data = catCounts;
+      categoryChartInstance.update();
+    }
+
+    // Modal & Calculadora
+    function OpenModal(product) {
+      selectedProductForModal = product;
+      document.getElementById('modalCategory').innerText = product.category;
+      document.getElementById('modalTitle').innerText = product.name;
+      document.getElementById('modalPrice').innerText = `R$ ${product.price.toFixed(2).replace('.', ',')}`;
+      document.getElementById('modalGrowth').innerText = `+${product.growth}%`;
+      document.getElementById('modalCompetition').innerText = `Nível: ${product.competition}`;
+
+      const tagsContainer = document.getElementById('modalTags');
+      tagsContainer.innerHTML = '';
+      product.tags.forEach(tag => {
+        const span = document.createElement('span');
+        span.className = 'bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs px-3 py-1.5 rounded-lg border cursor-pointer transition';
+        span.innerText = `#${tag}`;
+        span.onclick = () => {
+          navigator.clipboard.writeText(tag);
+          alert(`Tag "#${tag}" copiada!`);
+        };
+        tagsContainer.appendChild(span);
+      });
+
+      CalculateProfit();
+      document.getElementById('productModal').classList.remove('hidden');
+      document.getElementById('productModal').classList.add('flex');
+    }
+
+    function CloseModal() {
+      document.getElementById('productModal').classList.add('hidden');
+      document.getElementById('productModal').classList.remove('flex');
+    }
+
+    function CalculateProfit() {
+      if(!selectedProductForModal) return;
+      const cost = parseFloat(document.getElementById('calcCost').value) || 0;
+      const feeRate = parseFloat(document.getElementById('calcFeeRate').value);
+      const sellingPrice = selectedProductForModal.price;
+      
+      const fees = (sellingPrice * feeRate) + 4.00; // Taxa % + R$ 4,00 fixa Shopee
+      const profit = sellingPrice - cost - fees;
+      
+      const profitEl = document.getElementById('calcProfitResult');
+      profitEl.innerText = `R$ ${profit.toFixed(2).replace('.', ',')}`;
+      if(profit < 0) {
+        profitEl.className = 'text-lg font-black text-red-600';
+      } else {
+        profitEl.className = 'text-lg font-black text-green-600';
+      }
+    }
+
+    function ExportarCSV() {
+      let csvContent = "data:text/csv;charset=utf-8,Nome,Categoria,Preco,Crescimento(%),Avaliacao\n";
+      productsData.forEach(p => {
+        csvContent += `"${p.name}","${p.category}",${p.price},${p.growth},${p.rating}\n`;
+      });
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement("a");
+      link.setAttribute("href", encodedUri);
+      link.setAttribute("download", "shopee_trends_2026.csv");
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+  </script>
+</body>
+</html>
+```
