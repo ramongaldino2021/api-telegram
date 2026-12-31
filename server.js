@@ -10,7 +10,7 @@ app.get('/', (req, res) => {
   res.status(200).send('API ShopeeTrends está online e operante!');
 });
 
-const bot = new Telegraf(process.env.BOT_TOKEN);
+const bot = new Telegraf(process.env.TELEGRAM_BOT_TOKEN);
 
 bot.start((ctx) => {
   ctx.reply('ShopeeTrends Bot ativo! Pronto para receber alertas de vendas.');
