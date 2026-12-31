@@ -40,17 +40,3 @@ app.listen(PORT, () => {
   bot.launch();
 });
 
-// Comando /start no Telegram
-bot.start(async (ctx) => {
-  try {
-    await ctx.reply('Olá! Bot ativo. Aqui você receberá as atualizações da Shopee.');
-  } catch (error) {
-    console.error('Erro ao responder /start:', error);
-  }
-});
-
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`Servidor rodando na porta ${PORT}`);
-  bot.launch();
-});
