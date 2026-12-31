@@ -1,42 +1,44 @@
-const { Telegraf } = require('telegraf');
-const express = require('express');
+import { Telegraf } from 'telegraf';
+import express from 'express';
+import 'dotenv/config';
 
-const bot = new Telegraf(process.env.TELEGRAM_BOT_TOKEN);
 const app = express();
-
 app.use(express.json());
 
-// Resposta para evitar erro na raiz
+// Rota raiz para o UptimeRobot não dar erro 404
 app.get('/', (req, res) => {
-  res.send('Servidor ativo e operando.');
+  res.status(200).send('API ShopeeTrends está online e operante!');
 });
 
-// Rota para o webhook da Shopee
-app.post('/webhook-shopee', async (req, res) => {
-  const shopeeData = req.body;
-  
+const bot = new Telegraf(process.env.BOT_TOKEN);
+
+bot.start((ctx) => {
+  ctx.reply('ShopeeTrends Bot ativo! Pronto para receber alertas de vendas.');
+});
+
+// Endpoint para receber dados do dashboard e enviar ao Telegram
+app.post('/api/shopee-alert', async (req, res) => {
+  const { produto, preco, crescimento, categoria } = req.body;
+  if (!produto || !preco) {
+    return res.status(400).json({ error: 'Dados do produto incompletos.' });
+  }
+
+  const mensagem = `🔥 <b>Tendência Shopee</b>\n\n` +
+                   `📦 <b>Produto:</b> ${produto}\n` +
+                   `💰 <b>Preço:</b> R$ ${preco}\n` +
+                   `📈 <b>Crescimento:</b> ${crescimento}\n` +
+                   `🏷 <b>Categoria:</b> ${categoria}`;
+
   try {
-    const mensagem = `📊 Atualização da Shopee:\n${JSON.stringify(shopeeData, null, 2)}`;
-    await bot.telegram.sendMessage(process.env.TELEGRAM_CHAT_ID, mensagem);
-    res.status(200).send('Webhook recebido com sucesso');
+    await bot.telegram.sendMessage(process.env.CHAT_ID, mensagem, { parse_mode: 'HTML' });
+    res.status(200).json({ success: true, message: 'Alerta enviado ao Telegram!' });
   } catch (error) {
-    console.error('Erro ao processar webhook:', error);
-    res.status(500).send('Erro ao enviar mensagem');
+    res.status(500).json({ error: 'Erro ao enviar mensagem', details: error.message });
   }
 });
 
-// Comando /start no Telegram
-bot.start(async (ctx) => {
-  try {
-    await ctx.reply('Olá! Bot ativo. Aqui você receberá as atualizações da Shopee.');
-  } catch (error) {
-    console.error('Erro ao responder /start:', error);
-  }
-});
+bot.launch().then(() => console.log('Bot do Telegram rodando...'));
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`Servidor rodando na porta ${PORT}`);
-  bot.launch();
-});
+app.listen(PORT, () => console.log(`Servidor de integração rodando na porta ${PORT}`));
 
